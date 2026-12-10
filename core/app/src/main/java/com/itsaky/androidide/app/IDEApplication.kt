@@ -76,8 +76,15 @@ class IDEApplication : TermuxApplication() {
   private var ideLogcatReader: IDELogcatReader? = null
 
   init {
+    uncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
+    Thread.setDefaultUncaughtExceptionHandler { thread, th -> handleCrash(thread, th) }
+
     if (!VMUtils.isJvm()) {
-      TreeSitter.loadLibrary()
+      try {
+        TreeSitter.loadLibrary()
+      } catch (th: Throwable) {
+        log.error("Failed to load tree-sitter native libraries", th)
+      }
     }
 
     RecyclableObjectPool.DEBUG = BuildConfig.DEBUG
@@ -86,8 +93,6 @@ class IDEApplication : TermuxApplication() {
   @OptIn(DelicateCoroutinesApi::class)
   override fun onCreate() {
     instance = this
-    uncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
-    Thread.setDefaultUncaughtExceptionHandler { thread, th -> handleCrash(thread, th) }
 
     super.onCreate()
 
@@ -198,7 +203,11 @@ class IDEApplication : TermuxApplication() {
   }
 
   private fun handleCrash(thread: Thread, th: Throwable) {
-    writeException(th)
+    try {
+      writeException(th)
+    } catch (error: Throwable) {
+      log.error("Unable to write crash log", error)
+    }
 
     try {
 
@@ -214,6 +223,8 @@ class IDEApplication : TermuxApplication() {
       exitProcess(1)
     } catch (error: Throwable) {
       log.error("Unable to show crash handler activity", error)
+      uncaughtExceptionHandler?.uncaughtException(thread, th)
+      exitProcess(1)
     }
   }
 
