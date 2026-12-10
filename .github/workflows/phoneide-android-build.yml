@@ -40,6 +40,21 @@ jobs:
           if [ -f local.properties ]; then
             sed -i.bak -E '/^[[:space:]]*(sdk|ndk)\.dir[[:space:]]*=/d' local.properties
           fi
+      - name: Pre-create the debug keystore
+        run: |
+          # AGP's on-the-fly debug keystore generation fails here: an older
+          # BouncyCastle pulled onto the build classpath (nyx plugin) breaks
+          # its certificate builder with NoSuchFieldError: xmss_SHAKE128_512ph.
+          # Pre-create the standard debug keystore so validateSigningDebug
+          # finds an existing one and skips generation entirely.
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.android/debug.keystore \
+              -storetype PKCS12 -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
