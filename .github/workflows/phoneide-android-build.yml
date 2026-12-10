@@ -45,16 +45,26 @@ jobs:
           # AGP's on-the-fly debug keystore generation fails here: an older
           # BouncyCastle pulled onto the build classpath (nyx plugin) breaks
           # its certificate builder with NoSuchFieldError: xmss_SHAKE128_512ph.
-          # Pre-create the standard debug keystore so validateSigningDebug
-          # finds an existing one and skips generation entirely.
-          mkdir -p ~/.android
-          if [ ! -f ~/.android/debug.keystore ]; then
+          # Pre-create the standard debug keystore and expose it through
+          # ANDROID_DEBUG_KEYSTORE; the signing init script wires it into the
+          # debug signing config so validateSigningDebug never generates.
+          KEYSTORE_FILE="$RUNNER_TEMP/phoneide-debug.jks"
+          if [ ! -f "$KEYSTORE_FILE" ]; then
             keytool -genkeypair -v \
-              -keystore ~/.android/debug.keystore \
+              -keystore "$KEYSTORE_FILE" \
               -storetype PKCS12 -storepass android -keypass android \
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
+            chmod 600 "$KEYSTORE_FILE"
           fi
+          {
+            echo "ANDROID_DEBUG_KEYSTORE=$KEYSTORE_FILE"
+            echo "ANDROID_DEBUG_STORE_PASS=android"
+            echo "ANDROID_DEBUG_KEY_ALIAS=androiddebugkey"
+            echo "ANDROID_DEBUG_KEY_PASS=android"
+          } >> "$GITHUB_ENV"
+          mkdir -p ~/.android
+          cp -f "$KEYSTORE_FILE" ~/.android/debug.keystore
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -130,6 +140,14 @@ jobs:
                   } else {
                       def debug = android.signingConfigs.findByName('debug')
                       if (debug != null) {
+                          def debugStore = System.getenv('ANDROID_DEBUG_KEYSTORE')
+                          if (debugStore != null && new File(debugStore).isFile()) {
+                              debug.storeFile = new File(debugStore)
+                              debug.storePassword = System.getenv('ANDROID_DEBUG_STORE_PASS')
+                              debug.keyAlias = System.getenv('ANDROID_DEBUG_KEY_ALIAS')
+                              debug.keyPassword = System.getenv('ANDROID_DEBUG_KEY_PASS')
+                              println '::notice::Debug builds will be signed with the pre-created CI debug keystore.'
+                          }
                           release.signingConfig = debug
                           println '::warning::Release signing has no usable keystore secret; using the debug keystore.'
                       }
