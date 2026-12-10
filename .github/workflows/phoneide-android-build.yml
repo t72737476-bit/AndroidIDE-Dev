@@ -165,7 +165,7 @@ jobs:
         if: inputs.build_debug
         run: |
           chmod +x gradlew 2>/dev/null || true
-          if [ -x ./gradlew ]; then ./gradlew assembleDebug --stacktrace; else gradle assembleDebug --stacktrace; fi
+          if [ -x ./gradlew ]; then ./gradlew :core:app:assembleDebug --stacktrace; else gradle :core:app:assembleDebug --stacktrace; fi
       - uses: actions/upload-artifact@v4
         if: inputs.build_debug
         with:
@@ -177,7 +177,7 @@ jobs:
         if: inputs.build_release
         run: |
           chmod +x gradlew 2>/dev/null || true
-          if [ -x ./gradlew ]; then ./gradlew assembleRelease --stacktrace; else gradle assembleRelease --stacktrace; fi
+          if [ -x ./gradlew ]; then ./gradlew :core:app:assembleRelease --stacktrace; else gradle :core:app:assembleRelease --stacktrace; fi
       - uses: actions/upload-artifact@v4
         if: inputs.build_release
         with:
@@ -189,7 +189,7 @@ jobs:
         if: inputs.build_aab
         run: |
           chmod +x gradlew 2>/dev/null || true
-          if [ -x ./gradlew ]; then ./gradlew bundleRelease --stacktrace; else gradle bundleRelease --stacktrace; fi
+          if [ -x ./gradlew ]; then ./gradlew :core:app:bundleRelease --stacktrace; else gradle :core:app:bundleRelease --stacktrace; fi
       - uses: actions/upload-artifact@v4
         if: inputs.build_aab
         with:
