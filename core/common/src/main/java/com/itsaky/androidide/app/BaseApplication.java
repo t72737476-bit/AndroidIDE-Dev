@@ -64,8 +64,17 @@ public class BaseApplication extends Application {
   }
 
   public void writeException(Throwable th) {
-    FileUtil.writeFile(new File(FileUtil.getExternalStorageDir(), "idelog.txt").getAbsolutePath(),
-        ThrowableUtils.getFullStackTrace(th));
+    final String trace = ThrowableUtils.getFullStackTrace(th);
+
+    if (getBaseContext() != null) {
+      final File privateDir = getExternalFilesDir(null);
+      if (privateDir != null) {
+        FileUtil.writeFile(new File(privateDir, "idelog.txt").getAbsolutePath(), trace);
+      }
+    }
+
+    FileUtil.writeFile(
+        new File(FileUtil.getExternalStorageDir(), "idelog.txt").getAbsolutePath(), trace);
   }
 
   public PreferenceManager getPrefManager() {
